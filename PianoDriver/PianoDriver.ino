@@ -1,106 +1,98 @@
-#include <Wire.h>
+#include <stdint.h>
 
-// Port 1 is the lowest octave. Bit 0 enables port 1, bit 7 enables port 8.
-constexpr uint8_t MUX_CHANNEL[8] = {0, 1, 2, 3, 4, 5, 6, 7};
-constexpr uint8_t POPULATED_PORTS = 0b00000011;
-constexpr uint8_t MUX_ADDRESS = 0x70;
-constexpr uint8_t PCA_ADDRESS = 0x40;  // Same address on each populated branch.
-constexpr uint16_t PWM_HZ = 1000;
-constexpr uint16_t MAX_HIT_MS = 100;   // Bench setting. Match to the coil rating.
+#if defined(__AVR_ATmega2560__) || defined(__AVR_ATmega1280__)
+#define PIANO_MEGA_ENVELOPES
+#define PIANO_SONG_QUEUE
+namespace envelope { void clearPort(uint8_t p); }
+#endif
+#include "TimedOutputs.h"
+#ifdef PIANO_SONG_QUEUE
+#include "SongQueue.h"
+#endif
 
-constexpr uint32_t PWM_DIVISOR = 4096UL * PWM_HZ;
-constexpr uint32_t PRESCALE = (25000000UL + PWM_DIVISOR / 2) / PWM_DIVISOR - 1;
-static_assert(PRESCALE >= 3 && PRESCALE <= 255, "PWM_HZ outside PCA9685 range");
-constexpr uint8_t LED0_ON_L = 0x06, ALL_LED_OFF_H = 0xFD, FULL = 0x10;
-bool ready[8], needsOff[8];
-uint16_t active[8];         // One bit per physical output.
-uint32_t deadline[8][16];   // Indexed by zero-based port and physical output.
+bool diagnosticReplies;
+constexpr uint16_t DEFAULT_HIT_MS = MAX_HIT_MS < 50 ? MAX_HIT_MS : 50;
 
-bool writeRegisters(uint8_t p, uint8_t reg, const uint8_t *data, uint8_t count) {
-  Wire.clearWireTimeoutFlag();
-  Wire.beginTransmission(MUX_ADDRESS);
-  Wire.write(1U << MUX_CHANNEL[p]);
-  if (Wire.endTransmission() != 0 || Wire.getWireTimeoutFlag()) return false;
-
-  Wire.beginTransmission(PCA_ADDRESS);
-  Wire.write(reg);
-  Wire.write(data, count);
-  return Wire.endTransmission() == 0 && !Wire.getWireTimeoutFlag();
-}
-
-bool writeRegister(uint8_t p, uint8_t reg, uint8_t value) {
-  return writeRegisters(p, reg, &value, 1);
-}
-
-bool stopPort(uint8_t p) {
-  needsOff[p] = !writeRegister(p, ALL_LED_OFF_H, FULL);
-  if (!needsOff[p]) active[p] = 0;
-  return !needsOff[p];
-}
+// The single-key bench experiment needs only one rising envelope in SRAM.
+struct {
+  uint32_t startedAt;
+  uint16_t riseMs;  // Zero when no duty updates are pending.
+  uint8_t port, output, startDuty, endDuty, lastDuty;
+} ramp;
+// A PATTERN uses the normal hold timer for its medium phase and final release.
+struct {
+  uint32_t lowAt;
+  uint8_t port, output, lowDuty;
+  bool pending;
+} lowStep;
 
 void setup() {
   Serial.begin(115200);
-  Wire.begin();
-  Wire.setClock(400000);
-  Wire.setWireTimeout(3000, true);
-  for (uint8_t p = 0; p < 8; ++p) {
-    if (!(POPULATED_PORTS & (1U << p))) continue;
-    ready[p] = stopPort(p)
-        && writeRegister(p, 0x00, 0x30)  // MODE1: sleep, auto-increment, All Call off
-        && writeRegister(p, 0xFE, PRESCALE)
-        && writeRegister(p, 0x01, 0x04)  // MODE2: active-high, push-pull, latch on STOP
-        && writeRegister(p, 0x00, 0x20); // Wake with auto-increment enabled.
-  }
-  delayMicroseconds(500);  // Oscillator startup, before accepting commands.
+  beginOutputs();
 }
 
-void serviceTimers() {
-  static uint32_t lastScan, lastRetry;
-  const uint32_t now = millis();
-  if (now == lastScan) return;
-  lastScan = now;
-  const bool retry = now - lastRetry >= 10;
-  if (retry) lastRetry = now;
-
-  for (uint8_t p = 0; p < 8; ++p) {
-    if (needsOff[p]) {
-      if (retry) stopPort(p);
-      continue;
-    }
-    if (!active[p]) continue;
-    for (uint8_t output = 0; output < 16; ++output) {
-      const uint16_t bit = 1U << output;
-      if (!(active[p] & bit) || int32_t(now - deadline[p][output]) < 0) continue;
-      if (!writeRegister(p, LED0_ON_L + 4 * output + 3, FULL)) {
-        needsOff[p] = true;  // Uncertain state. Retry a board-wide off.
-        break;
-      }
-      active[p] &= ~bit;
-    }
-  }
+void cancelBenchPhases(uint8_t p) {
+  if (ramp.port == p) ramp.riseMs = 0;
+  if (lowStep.port == p) lowStep.pending = false;
 }
 
-bool startHit(uint8_t p, uint8_t output, uint16_t duration, uint8_t duty) {
-  const uint16_t bit = 1U << output;
-  if (!ready[p] || needsOff[p] || (active[p] & bit)) return false;
-  const uint16_t ticks = (4096UL * duty + 50) / 100;
-  uint8_t pwm[4] = {0, 0, uint8_t(ticks), uint8_t(ticks >> 8)};
-  if (duty == 100) {  // PCA9685 has a dedicated full-on bit in ON_H.
-    pwm[1] = FULL;
-    pwm[3] = 0;
+void serviceRamp(uint32_t now) {
+  if (!ramp.riseMs) return;
+  const uint8_t p = ramp.port, output = ramp.output;
+  if (needsOff[p] || int32_t(now - deadline[p][output]) >= 0) {
+    ramp.riseMs = 0;  // A late scan goes straight to the normal release path.
+    return;
   }
-  if (!writeRegisters(p, LED0_ON_L + 4 * output, pwm, sizeof(pwm))) {
+  const uint32_t elapsed = now - ramp.startedAt;
+  uint8_t duty = ramp.endDuty;
+  if (elapsed < ramp.riseMs) {
+    duty = ramp.startDuty + (ramp.endDuty - ramp.startDuty) * elapsed / ramp.riseMs;
+  } else {
+    ramp.riseMs = 0;
+  }
+  if (duty == ramp.lastDuty) return;
+  if (!writeDuty(p, output, duty)) {
+    ramp.riseMs = 0;
     needsOff[p] = true;
+    return;
+  }
+  ramp.lastDuty = duty;
+}
+
+void serviceBenchPhases(uint32_t now) {
+  serviceRamp(now);
+  if (lowStep.pending && int32_t(now - lowStep.lowAt) >= 0) {
+    lowStep.pending = false;
+    const uint8_t p = lowStep.port, output = lowStep.output;
+    // If the low window has passed, let the hold/release timer apply the current phase.
+    if (!needsOff[p] && int32_t(now - deadline[p][output]) < 0 && !writeDuty(p, output, lowStep.lowDuty)) {
+      needsOff[p] = true;
+    }
+  }
+}
+
+bool startRamp(uint8_t p, uint8_t output, uint16_t duration, uint8_t startDuty,
+               uint8_t endDuty, uint16_t riseMs) {
+  if (ramp.riseMs) {
+    strikeError = RampBusy;
+    strikePort = ramp.port;
+    strikeOutput = ramp.output;
     return false;
   }
-  deadline[p][output] = millis() + duration;
-  active[p] |= bit;
+  if (!startPulse(p, output, duration, startDuty, 0, 0)) return false;
+  if (startDuty < endDuty) {
+    ramp.startedAt = deadline[p][output] - duration;
+    ramp.port = p;
+    ramp.output = output;
+    ramp.startDuty = ramp.lastDuty = startDuty;
+    ramp.endDuty = endDuty;
+    ramp.riseMs = riseMs;
+  }
   return true;
 }
 
 // strtok is scoped to one complete line. Reject signs, junk and overflow.
-bool nextNumber(uint16_t maximum, uint16_t &value) {
-  const char *token = strtok(NULL, " \t");
+bool parseNumber(const char *token, uint16_t maximum, uint16_t &value) {
   if (!token) return false;
   uint32_t n = 0;
   while (*token) {
@@ -112,40 +104,159 @@ bool nextNumber(uint16_t maximum, uint16_t &value) {
   return true;
 }
 
-bool executeLine(char *line) {
-  const char *command = strtok(line, " \t");
-  if (!command) return false;
-  if (strcmp(command, "STOP") == 0) {
-    if (strtok(NULL, " \t")) return false;
-    bool ok = true;
-    for (uint8_t p = 0; p < 8; ++p) {
-      if ((POPULATED_PORTS & (1U << p)) && !stopPort(p)) ok = false;
-    }
-    return ok;
+bool startPattern(uint8_t p, uint8_t output) {
+  uint16_t ms[3], duty[3];
+  for (uint8_t i = 0; i < 3; ++i) {
+    if (!parseNumber(strtok(NULL, " \t"), MAX_HIT_MS, ms[i]) || !ms[i]
+        || !parseNumber(strtok(NULL, " \t"), 100, duty[i])) return false;
   }
-  uint16_t port, output, duration, duty;
-  if (strcmp(command, "HIT") != 0 || !nextNumber(8, port) || port == 0
-      || !nextNumber(15, output) || !nextNumber(MAX_HIT_MS, duration) || duration == 0
-      || !nextNumber(100, duty) || duty == 0 || strtok(NULL, " \t")) return false;
-  return startHit(port - 1, output, duration, duty);
+  if (strtok(NULL, " \t") || uint32_t(ms[0]) + ms[1] + ms[2] > MAX_HIT_MS
+      || !(duty[0] > duty[2] && duty[2] > duty[1]) || lowStep.pending) return false;
+  if (!startPulse(p, output, ms[0] + ms[1], duty[0], ms[2], duty[2])) return false;
+  lowStep.lowAt = deadline[p][output] - ms[1];
+  lowStep.port = p;
+  lowStep.output = output;
+  lowStep.lowDuty = duty[1];
+  lowStep.pending = true;
+  return true;
 }
 
-void loop() {
+#ifdef PIANO_MEGA_ENVELOPES
+#include "EnvelopeEngine.h"
+#endif
+
+bool executeLine(char *line) {
+  strikeError = NoStrikeError;
+  const char *command = strtok(line, " \t");
+  if (!command) return false;
+  if (strcmp(command, "DIAG") == 0) {
+    if (strtok(NULL, " \t")) return false;
+    diagnosticReplies = true;
+    return true;
+  }
+  if (strcmp(command, "STOP") == 0) {
+    if (strtok(NULL, " \t")) return false;
+#ifdef PIANO_MEGA_ENVELOPES
+    envelope::armed = false;
+    songQueue::reset();
+#endif
+    const bool ok = stopAll();
+    diagnosticReplies = false;
+    return ok;
+  }
+#ifdef PIANO_MEGA_ENVELOPES
+  if (songQueue::owns()) return false;
+  if (envelope::armed || strcmp(command, "ARM") == 0) return envelope::command(command);
+#endif
+  uint16_t port, output;
+  const bool numberedKey = strcmp(command, "KEY") == 0;
+  const bool peakHold = strcmp(command, "PEAKHOLD") == 0;
+  const bool rampKey = strcmp(command, "RAMP") == 0;
+  const bool patternKey = strcmp(command, "PATTERN") == 0;
+  if (numberedKey || peakHold || rampKey || patternKey) {
+    uint16_t key;
+    if (!parseNumber(strtok(NULL, " \t"), KEY_COUNT, key) || key == 0) return false;
+    port = pgm_read_byte(&KEY_PINS[key - 1].port);
+    output = pgm_read_byte(&KEY_PINS[key - 1].output);
+    if (port == 0) return false;  // Unassigned in the JSON map.
+  } else if (strcmp(command, "HIT") == 0) {
+    if (!parseNumber(strtok(NULL, " \t"), 8, port) || port == 0
+        || !parseNumber(strtok(NULL, " \t"), 15, output)) return false;
+  } else {
+    return false;
+  }
+
+  if (patternKey) return startPattern(port - 1, output);
+  const char *durationToken = strtok(NULL, " \t");
+  if (rampKey) {
+    uint16_t duration, startDuty, endDuty, riseMs;
+    if (!parseNumber(durationToken, MAX_HIT_MS, duration)
+        || !parseNumber(strtok(NULL, " \t"), 100, startDuty)
+        || !parseNumber(strtok(NULL, " \t"), 100, endDuty) || !endDuty || endDuty < startDuty
+        || !parseNumber(strtok(NULL, " \t"), duration, riseMs) || !riseMs || riseMs >= duration
+        || strtok(NULL, " \t")) return false;
+    return startRamp(port - 1, output, duration, startDuty, endDuty, riseMs);
+  }
+  if (numberedKey && !durationToken) return startHit(port - 1, output, DEFAULT_HIT_MS, 50, 0, 0);
+  uint16_t duration, strengthPercent;
+  const uint16_t maxDuration = peakHold ? MAX_HIT_MS : MAX_PEAK_HOLD_MS;
+  if (!parseNumber(durationToken, maxDuration, duration) || duration == 0
+      || !parseNumber(strtok(NULL, " \t"), 100, strengthPercent) || strengthPercent == 0) return false;
+  uint16_t holdMs = 0, holdDuty = 0;
+  if (peakHold && (duration >= MAX_PEAK_HOLD_MS
+      || !parseNumber(strtok(NULL, " \t"), MAX_PEAK_HOLD_MS - duration, holdMs) || holdMs == 0
+      || !parseNumber(strtok(NULL, " \t"), strengthPercent, holdDuty))) return false;
+  if (strtok(NULL, " \t")) return false;
+  return startHit(port - 1, output, duration, strengthPercent, holdMs, holdDuty);
+}
+
+void printStrikeError() {
+  Serial.print(F("ERR "));
+  switch (strikeError) {
+    case BusyOutput:   Serial.print(F("BUSY")); break;
+    case PortNotReady: Serial.print(F("PORT_NOT_READY")); break;
+    case Recovering:   Serial.print(F("RECOVERING")); break;
+    case WriteFailed:  Serial.print(F("I2C_WRITE")); break;
+    case RampBusy:     Serial.print(F("RAMP_BUSY")); break;
+    default: break;
+  }
+  Serial.print(F(" port=")); Serial.print(strikePort + 1);
+  Serial.print(F(" output=")); Serial.print(strikeOutput);
+  if (strikeError == BusyOutput) {
+    int32_t left = deadline[strikePort][strikeOutput] + pendingHoldMs[strikePort][strikeOutput] - millis();
+    Serial.print(F(" remaining_ms=")); Serial.print(left > 0 ? left : 0);
+  } else if (strikeError != RampBusy && lastBusError[strikePort].code) {
+    Serial.print(F(" addr=0x")); Serial.print(lastBusError[strikePort].address, HEX);
+    Serial.print(F(" wire=")); Serial.print(lastBusError[strikePort].code);
+  }
+  Serial.println();
+}
+
+bool receiveByte() {
+#ifdef PIANO_MEGA_ENVELOPES
+  static char line[128];
+#else
   static char line[48];
+#endif
   static uint8_t used;
   static bool invalid;
-  serviceTimers();
-  if (!Serial.available() || Serial.availableForWrite() < 5) return;
   const char ch = Serial.read();
   if (ch == '\n') {
     if (used && line[used - 1] == '\r') --used;  // Also accept CRLF.
     line[used] = '\0';
-    Serial.println(!invalid && executeLine(line) ? F("OK") : F("ERR"));
+#ifdef PIANO_SONG_QUEUE
+    if (!invalid && songQueue::handleLine(line, !envelope::armed)) {
+      used = 0;
+      return true;
+    }
+#endif
+    if (!invalid && executeLine(line)) Serial.println(F("OK"));
+    else if (!invalid && diagnosticReplies && strikeError != NoStrikeError) printStrikeError();
+    else Serial.println(F("ERR"));
     used = 0;
     invalid = false;
+    return true;
   } else if (ch == '\0' || used == sizeof(line) - 1) {
     invalid = true;  // Discard through newline, including any valid-looking suffix.
   } else if (!invalid) {
     line[used++] = ch;
+  }
+  return false;
+}
+
+void loop() {
+  serviceTimers();
+#ifdef PIANO_MEGA_ENVELOPES
+  envelope::service();
+  songQueue::service();
+#endif
+  // Leave room for the entire reply so printing a diagnostic cannot block release timers.
+#ifdef PIANO_SONG_QUEUE
+  const uint8_t replySpace = 60;
+#else
+  const uint8_t replySpace = diagnosticReplies ? 56 : 5;
+#endif
+  for (uint8_t count = 0; count < 48 && Serial.available() && Serial.availableForWrite() >= replySpace; ++count) {
+    if (receiveByte()) break;  // Service deadlines between commands even during a serial burst.
   }
 }

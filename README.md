@@ -1,37 +1,49 @@
-# Piano solenoid driver
+# Piano Atelier
 
-Open [PianoDriver.ino](PianoDriver/PianoDriver.ino) in the Arduino IDE, select **Arduino Uno**, and upload. The sketch uses the Wire library bundled with Arduino AVR Boards.
+Piano Atelier is a small website that runs on your own computer. It plays MIDI songs with a grand piano sound in your browser and on the self-playing piano.
 
-## First bench test
+## Start Piano Atelier
 
-The sketch assumes active-high MOSFET inputs. The defaults enable ports 1 and 2 on mux channels 0 and 1. Ports 3–8 are disabled. Set `POPULATED_PORTS` to match the boards you connected (`0b00000001` for port 1 alone). The channel map, 7-bit addresses (mux `0x70`, PCA9685 `0x40`), nominal 1 kHz PWM frequency, and 100 ms pulse limit are at the top of the sketch.
+1. On this page, click the green **Code** button, then **Download ZIP**.
+2. Unzip the downloaded file. On Windows, right-click it and choose **Extract All**.
+3. Open the unzipped folder and double-click the start file for your computer.
+   - **Windows:** `Start Piano Atelier (Windows).bat`
+   - **Mac:** `Start Piano Atelier (Mac).command`
+   - **Linux:** open a terminal in the folder and run `./start.sh`
 
-For the first logic check, leave coil power disconnected and probe physical output 0 on each PCA9685 with a scope or logic analyzer. Open Serial Monitor at **115200 baud** with **Newline** selected. With the two default boards connected, send each line separately.
+Piano Atelier opens in your web browser. Keep the small text window open while you use it. Close that window to stop Piano Atelier. To come back later, double-click the same file again.
 
-```text
-STOP
-HIT 1 0 10 50
-HIT 2 0 25 50
-HIT 3 0 10 50
-STOP
-```
+The first start needs an internet connection and takes a minute or two. It downloads Python and three small add-ons into the folder. Later starts take a few seconds and work offline.
 
-Expect `OK`, `OK`, `OK`, `ERR`, `OK` in order. The first pulse is a roughly 1 kHz, 50% PWM burst lasting about 10 ms on port 1. The second lasts about 25 ms on port 2. Port 3 is disabled. For key discovery with the coils connected, repeat the port 1 command, changing only the output from 0 through 15, and record which key moves.
+If Windows warns about the file, click **More info**, then **Run anyway**, or click **Run**. If your Mac says it cannot open the file, click **Done**. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Then double-click the file again.
 
-## Serial protocol
+## Listen in the browser
 
-- `HIT <port> <output> <duration_ms> <duty_percent>` takes decimal integers. Ports are 1–8, outputs 0–15, durations 1–`MAX_HIT_MS`, and duty 1–100%. A duty of 100% holds the output high for the pulse.
-- Each LF-terminated line (CRLF also works) gets one reply. `OK` for a HIT means its PWM write succeeded and its timer started. A busy output returns `ERR` and keeps its original deadline. Malformed commands, disabled or uninitialized ports, and failed command writes also return `ERR`.
-- Send chord lines together. Each line starts its strike as soon as the Uno processes its newline. Each output has an independent deadline measured from its own successful write. Physical edges are subject to the millisecond clock, I²C write time and PWM cycle.
-- `STOP` writes full-off to every populated board, even when idle. If a write fails, the sketch retries full-off on the affected board and rejects new strikes there until it succeeds. If initialization failed at startup, correct the connection and reset the Uno.
+Choose a song on the left and press the round play button. The library includes 200 public-domain piano pieces from the [Mutopia Project](https://www.mutopiaproject.org) and *Alle meine Entchen*. Click **Add MIDI file** to add your own `.mid` file.
 
-## Timing check without hardware
+Your added songs are saved in the `PianoStudio/.local` folder.
 
-The sketch was compiled for `arduino:avr:uno` and exercised with a simulated clock, serial input and I²C register writes. Two HIT lines arrived in one serial buffer. Both addressed output 0, so their overlap also checked mux isolation.
+## Play on the piano
 
-| Simulated time | Port 1, output 0 | Port 2, output 0 |
-| --- | --- | --- |
-| 100 ms | Starts, 50% | Off |
-| 101 ms | 50% | Starts, 50% |
-| 110 ms | Off | 50% |
-| 126 ms | Off | Off |
+1. Connect the piano's Arduino Mega to the computer with a USB cable.
+2. Under **Arduino port**, select the Mega. Click the refresh button if it is missing.
+3. Click **Play on piano**. Click **Stop** to stop and release the keys.
+
+**Playback settings** change the speed, the sustain pedal and how hard the keys are struck.
+
+### One-time piano setup
+
+The Mega needs the piano firmware once. Install the [Arduino IDE](https://www.arduino.cc/en/software) and open `PianoDriver/PianoDriver.ino`. Select **Arduino Mega or Mega 2560** under **Tools → Board** and click **Upload**.
+
+On Linux, run `sudo usermod -aG dialout $USER` once and log in again so the studio can use the USB port.
+
+## Remove Piano Atelier
+
+Delete the folder. Python and the add-ons are stored inside it in a hidden `.runtime` folder.
+
+## Credits
+
+- Piano sound: Fluid (R3) Yamaha Grand Piano by Frank Wen and contributors, under the MIT license. See [PianoStudio/static/samples](PianoStudio/static/samples).
+- Songs: public-domain editions from the [Mutopia Project](https://www.mutopiaproject.org).
+- Font: STIX, under the SIL Open Font License. See [PianoStudio/static/fonts](PianoStudio/static/fonts).
+- Piano Atelier is released under the [MIT license](LICENSE).

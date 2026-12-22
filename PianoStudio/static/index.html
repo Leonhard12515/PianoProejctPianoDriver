@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#233f35"><title>Piano Atelier · Performance studio</title>
+<link rel="icon" href="/piano.svg" type="image/svg+xml"><link rel="stylesheet" href="/studio.css">
+<script type="module" src="/studio.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="/piano.svg" alt="" width="35" height="35"><span>Piano Atelier</span></div>
+  <div class="studio-nav"><i data-icon="sliders"></i> Performance studio</div>
+  <div class="session-tag"><span class="lamp"></span><span id="sessionLabel">Local session</span></div>
+</header>
+<div class="layout">
+<aside class="library">
+  <div class="library-head"><div class="eyebrow">REPERTOIRE</div><h1>Song library</h1>
+    <p class="library-count" id="libCount">Loading pieces…</p>
+    <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Search songs or composers" aria-label="Search songs or composers"></label>
+    <div class="filters" aria-label="Filter song library"><button class="active" data-filter="All" aria-pressed="true">All songs</button><button data-filter="Project" aria-pressed="false">Project</button><button data-filter="Uploads" aria-pressed="false">Uploads</button></div>
+    <select id="archive" aria-label="Music collection"><option value="">All collections</option></select>
+  </div>
+  <div id="songs" class="songs" aria-label="Songs"></div>
+  <nav class="library-pages" aria-label="Song result pages" hidden><button id="previousSongs" aria-label="Previous song page">Previous</button><span id="pageRange"></span><button id="nextSongs" aria-label="Next song page">Next</button></nav>
+  <div class="import-box"><button id="import"><i data-icon="plus"></i> Add MIDI file</button><input id="file" type="file" accept=".mid,.midi" hidden></div>
+</aside>
+<main id="workspace">
+  <section class="hero" aria-labelledby="songTitle">
+    <div class="hero-staff" aria-hidden="true"></div><img class="engraving" src="/piano-engraving.webp" alt="">
+    <div class="hero-copy"><div class="eyebrow"><span class="gold-line"></span> ON THE MUSIC STAND</div>
+      <h2 id="songTitle">Loading piece…</h2><div id="songComposer" class="composer"></div>
+      <div class="metadata"><span><i data-icon="clock"></i><span id="songDuration">—</span></span><span><i data-icon="notes"></i><span id="songNotes">—</span></span><span class="file-tag">MIDI</span></div>
+    </div>
+  </section>
+  <section class="panel interpretation">
+    <div class="section-heading"><i data-icon="layers"></i><h2>Interpretation</h2></div>
+    <div class="choices">
+      <button id="original" class="choice selected" aria-pressed="true"><span class="choice-icon"><i data-icon="notes"></i></span><span class="choice-copy"><strong>Original performance</strong><small>Keep the MIDI’s timing and dynamics.</small></span><span class="radio"></span></button>
+      <button id="generate" class="choice" aria-pressed="false"><span class="choice-icon"><i data-icon="sparkles"></i></span><span class="choice-copy"><strong>Generate interpretation</strong><small id="renderNote">Shape a score with PianistTransformer.</small></span><span class="radio"></span></button>
+    </div>
+    <p class="render-state" id="renderState" role="status" hidden></p>
+    <details id="renderQueue" class="render-queue" hidden>
+      <summary>Background renders <span id="queueCount"></span></summary>
+      <ul id="renderJobs" aria-label="Background render queue"></ul>
+    </details>
+  </section>
+  <section class="panel settings">
+    <div class="section-heading"><i data-icon="sliders"></i><h2>Playback settings</h2></div>
+    <div id="strengthControl" class="strength-control" hidden>
+      <label for="strength">Strike strength</label>
+      <div class="range-row">
+        <button id="softer" type="button" aria-label="Decrease song strength" title="Softer">−</button>
+        <input id="strength" type="range" min="50" max="200" step="5" value="100" aria-describedby="strengthHelp">
+        <button id="stronger" type="button" aria-label="Increase song strength" title="Stronger">+</button>
+        <output id="strengthValue" for="strength">100%</output>
+      </div>
+      <button type="button" id="harderStrikes" class="strength-preset">Harder strikes · 150%</button>
+      <small id="strengthHelp">100% plays the original dynamics. Turn up for harder strikes on the next piano play. At 200%, every key uses its calibrated maximum.</small>
+    </div>
+    <div class="settings-grid">
+      <div class="control"><label for="speed">Playback speed</label><div class="range-row"><input id="speed" type="range" min=".25" max="2" step=".05" value="1"><output for="speed" id="speedValue">1.00×</output></div><small>Slower or faster, at the same pitch.</small></div>
+      <div class="control"><label for="pedal">Sustain pedal</label><select id="pedal"><option value="full">Follow MIDI pedal</option><option value="adaptive">Shorten in fast runs</option><option value="off">Ignore pedal</option></select><small id="pedalHelp">Let notes ring until pedal release.</small></div>
+      <div class="control"><label for="minStrike">Minimum strike</label><div class="number-unit"><input id="minStrike" type="number" min="1" max="100" step="1" placeholder="Auto" aria-describedby="strikeHelp"><span>ms</span></div><small id="strikeHelp">Sets the shortest press for keys awaiting calibration. Measured strike minima still apply.</small></div>
+      <div class="control"><label for="keyReturn">Key return time</label><div class="number-unit"><input id="keyReturn" type="number" step="1" placeholder="Auto" aria-describedby="returnHelp"><span>ms</span></div><small id="returnHelp">Leave blank to use each key’s measured or estimated return time.</small></div>
+    </div>
+    <label class="tempo-option"><input id="slowForRepeats" type="checkbox">Slow the whole song to fit repeats</label>
+    <details id="advanced"><summary><i data-icon="fine"></i>Advanced <span>Model settings</span><i data-icon="chevron"></i></summary>
+      <div class="advanced-grid">
+        <div class="control"><label for="temperature">Temperature</label><input id="temperature" type="number" step="any" value="1"><small>Above zero. Higher values give phrasing more variation.</small></div>
+        <div class="control"><label for="top_p">Top-p</label><input id="top_p" type="number" step="any" max="1" value=".95"><small>Above 0, up to 1. Lower values favor more likely choices.</small></div>
+        <div class="control"><label for="seed">Random seed</label><input id="seed" type="text" inputmode="numeric" placeholder="Random" autocomplete="off"><small>Reuse an integer for a repeatable take on this device.</small></div>
+        <div class="control"><label for="max_tempo">Maximum generated tempo</label><div class="number-unit"><input id="max_tempo" type="number" step="1" min="10" value="300"><span>BPM</span></div><small>Caps the fastest tempo in a generated passage.</small></div>
+        <div class="control"><label for="pedal_offset">Pedal timing offset</label><input id="pedal_offset" type="number" min="-1" max="1" step="any" value="0"><small>Move generated pedal changes earlier (−1) or later (+1).</small></div>
+      </div>
+    </details>
+  </section>
+  <section class="panel preview">
+    <div class="preview-head"><div class="section-heading"><i data-icon="headphones"></i><h2>Preview &amp; compare</h2></div><div class="version-tabs" aria-label="Preview and playback version"><button data-version="original" class="active">Original</button><button data-version="score" hidden>Score</button><button data-version="generated" disabled>Generated</button></div></div>
+    <div class="transport"><button class="preview-button" id="listen" aria-label="Play browser preview" title="Play browser preview"><i data-icon="play"></i></button><div class="roll-box"><canvas id="roll" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1" step=".001" value="0" aria-label="Preview position"></div><div class="times"><span id="playTime">0:00</span><span id="endTime">/ 0:00</span></div></div>
+    <div class="preview-foot"><span><i data-icon="volume"></i> Browser audio</span><div class="jump-buttons"><button id="previewBack" aria-label="Jump back 10 seconds in browser preview">−10 s</button><button id="previewAhead" aria-label="Jump ahead 10 seconds in browser preview">+10 s</button></div><span id="previewCaption">Original performance</span></div>
+  </section>
+</main>
+</div>
+<footer class="piano-dock">
+  <div class="dock-identity"><span class="dock-icon"><i data-icon="piano"></i></span><div><div class="eyebrow">PIANO OUTPUT</div><strong id="outputName">Acoustic piano</strong></div></div>
+  <div class="port-group"><label for="port">Arduino port</label><div class="port-row"><select id="port" aria-label="Arduino port"></select><button id="refresh" class="icon-button" aria-label="Refresh ports" title="Refresh ports"><i data-icon="refresh"></i></button></div></div>
+  <div class="board-status" aria-live="polite">
+    <span id="boardLine">Ready</span><small id="boardDetail"></small><progress id="boardProgress" max="1" value="0" hidden></progress>
+    <div id="pianoTransport" class="piano-transport jump-buttons" hidden>
+      <button id="pianoBack" aria-label="Jump back 10 seconds on piano">−10 s</button>
+      <input id="pianoPosition" type="range" min="0" max="1" step=".01" value="0" aria-label="Piano playback position">
+      <button id="pianoAhead" aria-label="Jump ahead 10 seconds on piano">+10 s</button>
+      <output id="jumpTime" for="pianoPosition" hidden></output>
+    </div>
+    <details id="boardFault" hidden><summary id="boardFaultLabel">Controller report</summary><small id="boardFaultContext"></small><code id="boardFaultRaw"></code></details>
+  </div>
+  <div class="dock-buttons"><button id="play" class="primary" disabled><i data-icon="play"></i> Play on piano</button><button id="stop" class="stop" disabled><i data-icon="stop"></i> Stop</button></div>
+</footer>
+<div class="notice" role="alert" id="notice" hidden><span></span><button aria-label="Dismiss notification">×</button></div>
+</body>
+</html>
