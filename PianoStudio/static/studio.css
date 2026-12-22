@@ -53,3 +53,23 @@ details{border-top:1px solid var(--line);margin-top:15px}summary{list-style:none
 .piano-transport{position:relative;max-width:380px;margin-top:4px}.piano-transport input{accent-color:var(--green);flex:1;min-width:40px;margin:0}
 .piano-transport output{position:absolute;right:0;bottom:100%;padding:1px 5px;border-radius:3px;background:var(--paper);font-variant-numeric:tabular-nums}
 @media(max-width:760px){.piano-dock:has(.piano-transport:not([hidden])) .board-status{flex:1 0 100%;text-align:left}.piano-transport{max-width:none}}
+
+.secondary{display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border-radius:6px;font-weight:630;font-size:.89rem;white-space:nowrap;color:#2f513f;border:1px solid #9fb097;background:#f3f5ec}
+.secondary:hover:not(:disabled){background:#e6ebda}.secondary:disabled{opacity:.55}
+.dock-buttons .secondary svg{width:15px;height:15px}
+.queue-summary{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.queue-empty{font-size:.86rem;color:var(--muted);margin-top:10px;line-height:1.45}
+.queue-add{display:grid;place-items:center;width:30px;height:30px;padding:0}.queue-add svg{width:16px;height:16px}
+.queue-list{list-style:none;counter-reset:queue;margin:12px 0 0;padding:0;max-height:18rem;overflow:auto;font-size:.86rem}
+.queue-list li{display:flex;align-items:center;gap:10px;padding:5px 0;counter-increment:queue}
+.queue-list li::before{content:counter(queue);flex:none;width:1.5em;text-align:right;color:#6b7567;font:.78rem ui-monospace,monospace}
+.queue-copy{flex:1;min-width:0}
+.queue-copy strong,.queue-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue-copy strong{font-weight:620}.queue-copy small{color:#697163;font-size:.76rem;margin-top:2px}
+.queue-remove{flex:none;width:2em;height:2em;border-radius:5px;color:#8f493a;font-size:1.1rem;line-height:1}
+.queue-remove:hover,.queue-remove:focus-visible{background:#f4e4dc}
+.queue-actions{display:flex;align-items:center;gap:14px;margin-top:12px}
+.queue-actions .secondary{padding:8px 14px}
+.text-button{color:var(--green);text-decoration:underline;text-underline-offset:2px;font-size:.85rem}
+.text-button:disabled{color:#92978c;text-decoration:none}
+@media(max-width:760px){.dock-buttons .secondary{flex:.8}}

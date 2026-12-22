@@ -79,6 +79,12 @@
     <div class="transport"><button class="preview-button" id="listen" aria-label="Play browser preview" title="Play browser preview"><i data-icon="play"></i></button><div class="roll-box"><canvas id="roll" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1" step=".001" value="0" aria-label="Preview position"></div><div class="times"><span id="playTime">0:00</span><span id="endTime">/ 0:00</span></div></div>
     <div class="preview-foot"><span><i data-icon="volume"></i> Browser audio</span><div class="jump-buttons"><button id="previewBack" aria-label="Jump back 10 seconds in browser preview">−10 s</button><button id="previewAhead" aria-label="Jump ahead 10 seconds in browser preview">+10 s</button></div><span id="previewCaption">Original performance</span></div>
   </section>
+  <section class="panel piano-queue" aria-labelledby="queueHeading">
+    <div class="section-heading"><i data-icon="list"></i><h2 id="queueHeading">Piano queue</h2><span id="queueSummary" class="queue-summary"></span></div>
+    <p id="queueEmpty" class="queue-empty">Click <strong>+</strong> beside a song in the library, or <strong>Add to queue</strong> below. The piano plays the songs one after another with the playback settings you had when you added each one.</p>
+    <ol id="queueList" class="queue-list" aria-label="Songs waiting to play on the piano"></ol>
+    <div class="queue-actions"><button id="queuePlay" class="secondary" disabled><i data-icon="play"></i> Play queue</button><button id="queueClear" class="text-button" disabled>Clear queue</button></div>
+  </section>
 </main>
 </div>
 <footer class="piano-dock">
@@ -94,7 +100,7 @@
     </div>
     <details id="boardFault" hidden><summary id="boardFaultLabel">Controller report</summary><small id="boardFaultContext"></small><code id="boardFaultRaw"></code></details>
   </div>
-  <div class="dock-buttons"><button id="play" class="primary" disabled><i data-icon="play"></i> Play on piano</button><button id="stop" class="stop" disabled><i data-icon="stop"></i> Stop</button></div>
+  <div class="dock-buttons"><button id="play" class="primary" disabled><i data-icon="play"></i> Play on piano</button><button id="queueAdd" class="secondary" disabled><i data-icon="plus"></i> Add to queue</button><button id="stop" class="stop" disabled><i data-icon="stop"></i> Stop</button></div>
 </footer>
 <div class="notice" role="alert" id="notice" hidden><span></span><button aria-label="Dismiss notification">×</button></div>
 </body>

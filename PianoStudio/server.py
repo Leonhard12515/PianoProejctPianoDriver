@@ -37,6 +37,12 @@ class Studio:
             return self.player.stop(data.get("requestId"))
         if route == "/api/seek":
             return self.player.seek(data.get("playbackId"), data.get("position"))
+        if route == "/api/queue-remove":
+            return self.player.dequeue(data.get("id"))
+        if route == "/api/queue-clear":
+            return self.player.clear_queue()
+        if route == "/api/queue-next":
+            return self.player.play_next()
         piece = self.library.get(data.get("piece"))
         params = options(data.get("model", {}))
         if route in ("/api/render", "/api/render-status"):
@@ -48,6 +54,8 @@ class Studio:
             return preview(path, pedal, speed if pedal == "adaptive" else 1.)
         if route == "/api/play":
             return self.player.start(piece, path, version, data.get("port"), data)
+        if route == "/api/queue-add":
+            return self.player.enqueue(piece, path, version, data.get("port"), data)
         raise ValueError("Unknown action.")
 
 

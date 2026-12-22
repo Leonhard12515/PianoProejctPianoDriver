@@ -31,6 +31,8 @@ Your added songs are saved in the `PianoStudio/.local` folder.
 
 **Playback settings** change the speed, the sustain pedal and how hard the keys are struck.
 
+To play several songs in a row, click **+** beside each song in the library, or **Add to queue** for the selected song. The **Piano queue** plays them one after another. **Stop** pauses the queue, and **Play queue** continues it.
+
 ### One-time piano setup
 
 The Mega needs the piano firmware once. Install the [Arduino IDE](https://www.arduino.cc/en/software) and open `PianoDriver/PianoDriver.ino`. Select **Arduino Mega or Mega 2560** under **Tools → Board** and click **Upload**.
