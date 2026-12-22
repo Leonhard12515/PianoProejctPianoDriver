@@ -1,0 +1,4 @@
+Fluid (R3) SoundFont, Yamaha Grand Piano, by Frank Wen and contributors.
+From Fedora fluid-soundfont-lite-patches 3.1-36.fc44, FluidR3_GM-B0/YamahaGrandPiano.pat.
+The 20 PCM samples were converted losslessly to FLAC. Pitch ranges and loop points come from the patch.
+Distributed under the MIT license in LICENSE.txt.

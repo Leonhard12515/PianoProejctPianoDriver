@@ -1,0 +1,4 @@
+# cmd.exe needs CRLF; the file is stored with CRLF and never converted.
+*.bat -text
+*.sh text eol=lf
+*.command text eol=lf

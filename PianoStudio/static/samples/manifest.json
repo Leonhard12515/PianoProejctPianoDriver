@@ -1,0 +1,162 @@
+[
+  {
+    "file": "grand-26.flac",
+    "root": 26,
+    "low": 0,
+    "high": 26,
+    "loopStart": 5.34040625,
+    "loopEnd": 6.85934375
+  },
+  {
+    "file": "grand-30.flac",
+    "root": 30,
+    "low": 27,
+    "high": 30,
+    "loopStart": 5.00353125,
+    "loopEnd": 6.10146875
+  },
+  {
+    "file": "grand-34.flac",
+    "root": 34,
+    "low": 31,
+    "high": 34,
+    "loopStart": 4.0454375,
+    "loopEnd": 5.15765625
+  },
+  {
+    "file": "grand-38.flac",
+    "root": 38,
+    "low": 35,
+    "high": 38,
+    "loopStart": 4.96709375,
+    "loopEnd": 6.03471875
+  },
+  {
+    "file": "grand-42.flac",
+    "root": 42,
+    "low": 39,
+    "high": 42,
+    "loopStart": 3.7653125,
+    "loopEnd": 4.8625625
+  },
+  {
+    "file": "grand-46.flac",
+    "root": 46,
+    "low": 43,
+    "high": 46,
+    "loopStart": 3.411,
+    "loopEnd": 4.40946875
+  },
+  {
+    "file": "grand-50.flac",
+    "root": 50,
+    "low": 47,
+    "high": 50,
+    "loopStart": 2.41775,
+    "loopEnd": 3.42321875
+  },
+  {
+    "file": "grand-54.flac",
+    "root": 54,
+    "low": 51,
+    "high": 54,
+    "loopStart": 1.71934375,
+    "loopEnd": 2.64
+  },
+  {
+    "file": "grand-58.flac",
+    "root": 58,
+    "low": 55,
+    "high": 58,
+    "loopStart": 1.6464375,
+    "loopEnd": 2.7356875
+  },
+  {
+    "file": "grand-62.flac",
+    "root": 62,
+    "low": 59,
+    "high": 62,
+    "loopStart": 2.2821875,
+    "loopEnd": 3.24640625
+  },
+  {
+    "file": "grand-66.flac",
+    "root": 66,
+    "low": 63,
+    "high": 66,
+    "loopStart": 1.94940625,
+    "loopEnd": 2.7633125
+  },
+  {
+    "file": "grand-70.flac",
+    "root": 70,
+    "low": 67,
+    "high": 70,
+    "loopStart": 1.60846875,
+    "loopEnd": 2.2215
+  },
+  {
+    "file": "grand-74.flac",
+    "root": 74,
+    "low": 71,
+    "high": 74,
+    "loopStart": 1.38015625,
+    "loopEnd": 2.09521875
+  },
+  {
+    "file": "grand-78.flac",
+    "root": 78,
+    "low": 75,
+    "high": 78,
+    "loopStart": 1.48459375,
+    "loopEnd": 2.3661875
+  },
+  {
+    "file": "grand-84.flac",
+    "root": 84,
+    "low": 79,
+    "high": 84,
+    "loopStart": 1.37121875,
+    "loopEnd": 1.45421875
+  },
+  {
+    "file": "grand-90.flac",
+    "root": 90,
+    "low": 85,
+    "high": 90,
+    "loopStart": 1.25878125,
+    "loopEnd": 1.88525
+  },
+  {
+    "file": "grand-94.flac",
+    "root": 94,
+    "low": 91,
+    "high": 94,
+    "loopStart": 1.2571875,
+    "loopEnd": 1.29728125
+  },
+  {
+    "file": "grand-99.flac",
+    "root": 99,
+    "low": 95,
+    "high": 99,
+    "loopStart": 0.556875,
+    "loopEnd": 0.56603125
+  },
+  {
+    "file": "grand-104.flac",
+    "root": 104,
+    "low": 100,
+    "high": 104,
+    "loopStart": 0.42796875,
+    "loopEnd": 0.44075
+  },
+  {
+    "file": "grand-108.flac",
+    "root": 108,
+    "low": 105,
+    "high": 108,
+    "loopStart": 0.3765,
+    "loopEnd": 0.39790625
+  }
+]

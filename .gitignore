@@ -1,0 +1,34 @@
+__pycache__/
+.venv/
+.runtime/
+*.lock
+!uv.lock
+*.pending.json
+
+# Only the website and the firmware it talks to are published.
+# Large libraries, the AI model and development tools stay on this computer.
+/PianistTransformer/
+/RushEStandalone/
+/StandalonePiano/
+/workindTest/
+/tests/
+/PianoDriver/debug/
+/README-developer.md
+/PianoStudio/repertoire/*/
+!/PianoStudio/repertoire/midi/
+/MidiDriver/*
+!/MidiDriver/play_midi.py
+!/MidiDriver/midi_keys.py
+!/MidiDriver/pin_map.py
+!/MidiDriver/drive_map.py
+!/MidiDriver/drive_estimates.py
+!/MidiDriver/key_timing.py
+!/MidiDriver/song_queue.py
+!/MidiDriver/thump_profiles.py
+!/MidiDriver/pin_map.json
+!/MidiDriver/pin_map_drive.json
+!/MidiDriver/thump_profiles/
+# The drive map checks this timing record of key 37 by checksum.
+!/MidiDriver/pin_map_timing/
+!/MidiDriver/pin_map_timing/key37.pending.json
+/PianoStudio/repertoire/README.md

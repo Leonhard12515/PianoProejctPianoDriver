@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "key": 17,
+  "velocity": 95,
+  "playback_pwm": 94,
+  "reference_pwm": 94,
+  "strike_ms": 100,
+  "floor": 78,
+  "route": [
+    3,
+    14
+  ],
+  "training_csv": "key17_20261127_234656_062130.csv",
+  "audio_manifest": "audio_key17_20261127_235441/takes.csv",
+  "evidence": "Listener ratings come from the sweep. Impact ratios use two later recordings per command at the same settings.",
+  "ramp": {
+    "start": 82,
+    "peak": 100,
+    "rise_ms": 60,
+    "clean_takes": 3,
+    "impact_ratio": 0.1091,
+    "median_note_db": -21.809,
+    "reference_note_db": -22.523,
+    "flat_thumps": 3,
+    "flat_takes": 3,
+    "flat_note_db": -17.282
+  }
+}
