@@ -198,6 +198,8 @@ def main():
         def terminate(*_):
             raise KeyboardInterrupt()
         signal.signal(signal.SIGTERM, terminate)
+        if hasattr(signal, "SIGHUP"):  # The Mac or Linux terminal window was closed.
+            signal.signal(signal.SIGHUP, terminate)
         print(f"Piano Atelier · {url} · "
               f"{'simulated Mega' if args.simulate else 'local USB playback'}", flush=True)
         if args.open:

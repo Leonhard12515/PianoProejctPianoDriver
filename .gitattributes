@@ -2,3 +2,5 @@
 *.bat -text
 *.sh text eol=lf
 *.command text eol=lf
+# The drive map checks these calibration files by checksum, so their bytes must never change.
+MidiDriver/**/*.json -text

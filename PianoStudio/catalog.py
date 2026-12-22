@@ -30,11 +30,11 @@ def connection():
 
 
 def records():
-    for row in json.loads((REPERTOIRE / "catalog.json").read_text()):
+    for row in json.loads((REPERTOIRE / "catalog.json").read_text(encoding="utf-8")):
         yield "Mutopia", "collection-" + Path(row["file"]).stem, row, True
     for manifest in sorted(REPERTOIRE.glob("*/catalog.jsonl")):
         folder = manifest.parent.name
-        with manifest.open() as handle:
+        with manifest.open(encoding="utf-8") as handle:
             for line in handle:
                 row = json.loads(line)
                 yield NAMES.get(folder, folder), row["id"], row, False

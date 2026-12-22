@@ -60,7 +60,7 @@ def reference_source(map_path, pins, key):
                                field="shortest_reliable_ms")
             if gap is not None:
                 doublets[name] = dict(on_ms=on, off_ms=gap, onset_to_onset_ms=on + gap)
-        return dict(file=str(path.relative_to(map_path.parent)), sha256=hashlib.sha256(raw).hexdigest(),
+        return dict(file=path.relative_to(map_path.parent).as_posix(), sha256=hashlib.sha256(raw).hexdigest(),
                     status=record["status"], inputs=inputs, levels=levels, observed_short_pairs=doublets)
     reason = ", ".join(problems) if problems else f"no trials in {directory}"
     raise ValueError(f"No usable timing reference for key {key} ({reason})")

@@ -11,7 +11,7 @@ Piano Atelier is a small website that runs on your own computer. It plays MIDI s
    - **Mac:** `Start Piano Atelier (Mac).command`
    - **Linux:** open a terminal in the folder and run `./start.sh`
 
-Piano Atelier opens in your web browser. Keep the small text window open while you use it. Close that window to stop Piano Atelier. To come back later, double-click the same file again.
+Piano Atelier opens in your web browser. Keep the small text window open while you use it. Close that window to stop Piano Atelier. If the piano is playing, click **Stop** first. To come back later, double-click the same file again.
 
 The first start needs an internet connection and takes a minute or two. It downloads Python and three small add-ons into the folder. Later starts take a few seconds and work offline.
 
