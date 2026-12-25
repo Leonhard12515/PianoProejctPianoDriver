@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from MidiDriver import play_midi
+from .collections import Collections
 from .library import HERE, Library, preview
 from .playback import MAX_SPEED, MIN_SPEED, Playback, playback_options
 from .renders import DEFAULTS, Renders, options
@@ -29,6 +30,7 @@ TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".s
 class Studio:
     def __init__(self, data, simulate=False):
         self.library = Library(data)
+        self.collections = Collections(data)
         self.renders = Renders(data)
         self.player = Playback(simulate)
 
@@ -43,6 +45,10 @@ class Studio:
             return self.player.clear_queue()
         if route == "/api/queue-next":
             return self.player.play_next()
+        if route == "/api/collections-install":
+            return self.collections.install(data.get("key"))
+        if route == "/api/collections-stop":
+            return self.collections.stop()
         piece = self.library.get(data.get("piece"))
         params = options(data.get("model", {}))
         if route in ("/api/render", "/api/render-status"):
@@ -124,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
                                         generate=app.renders.available))
         if route == "/api/status":
             return self.reply(200, app.player.snapshot())
+        if route == "/api/collections":
+            return self.reply(200, app.collections.snapshot())
         if route == "/api/renders":
             return self.reply(200, app.renders.snapshot())
         if route == "/api/ports":
@@ -218,6 +226,7 @@ def main():
         except KeyboardInterrupt:
             pass
         finally:
+            server.studio.collections.stop()
             server.studio.player.close()
             server.studio.renders.close()
 

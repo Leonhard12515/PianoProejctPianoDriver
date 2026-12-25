@@ -14,8 +14,13 @@ __pycache__/
 /tests/
 /PianoDriver/debug/
 /README-developer.md
-/PianoStudio/repertoire/*/
-!/PianoStudio/repertoire/midi/
+# Song collections are downloaded from their publishers. Only their credits are published.
+/PianoStudio/repertoire/*/*
+!/PianoStudio/repertoire/midi/*
+!/PianoStudio/repertoire/*/README.md
+!/PianoStudio/repertoire/*/LICENSE*
+!/PianoStudio/repertoire/*/DISCLAIMER.md
+!/PianoStudio/repertoire/*/UPSTREAM-README.txt
 /MidiDriver/*
 !/MidiDriver/play_midi.py
 !/MidiDriver/midi_keys.py
@@ -31,4 +36,3 @@ __pycache__/
 # The drive map checks this timing record of key 37 by checksum.
 !/MidiDriver/pin_map_timing/
 !/MidiDriver/pin_map_timing/key37.pending.json
-/PianoStudio/repertoire/README.md

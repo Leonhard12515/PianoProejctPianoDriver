@@ -73,3 +73,13 @@ details{border-top:1px solid var(--line);margin-top:15px}summary{list-style:none
 .text-button{color:var(--green);text-decoration:underline;text-underline-offset:2px;font-size:.85rem}
 .text-button:disabled{color:#92978c;text-decoration:none}
 @media(max-width:760px){.dock-buttons .secondary{flex:.8}}
+.more-songs{display:flex;gap:7px;justify-content:center;align-items:center;margin-top:8px;font-size:.8rem;color:var(--green);text-decoration:underline;text-underline-offset:2px}.more-songs svg{width:14px;height:14px}
+.collection-list{list-style:none;margin:12px 0 0;padding:0;font-size:.86rem}
+.collection-list li{display:flex;align-items:center;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
+.collection-list li:first-child{border-top:0}
+.collection-copy{flex:1;min-width:0}.collection-copy strong,.collection-copy small{display:block}
+.collection-copy strong{font-weight:620}.collection-copy small{color:#697163;font-size:.76rem;margin-top:2px;overflow-wrap:anywhere}
+.collection-copy progress{width:min(100%,320px);height:5px;margin-top:5px;accent-color:var(--green)}
+.collection-tag{display:inline-block;margin-left:8px;padding:0 5px;border:1px solid #c9b48a;border-radius:3px;color:#7a6234;font:500 .66rem/1.5 ui-monospace,monospace;vertical-align:1px}
+.collection-state{color:#3f5b3d!important}.collection-error{color:#873c36!important}
+.collection-list .secondary{flex:none;min-width:7.5em;padding:7px 12px;font-size:.82rem}
