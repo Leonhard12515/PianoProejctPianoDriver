@@ -12,6 +12,8 @@ from MidiDriver import play_midi
 from .simulator import Simulator
 
 MIN_SPEED, MAX_SPEED = .25, 2.
+MAX_QUEUE = 200
+BUSY = ("preparing", "playing", "seeking", "stopping")
 REPEAT_BOOST_PWM = 6  # Extra PWM percentage points available to fit tight repeats on the piano.
 
 BUS_FAULT = re.compile(r"\bERR QFAULT (START|HOLD|RELEASE) port=([1-8]) out=(1[0-5]|[0-9]) "
@@ -89,6 +91,9 @@ class Playback:
         self.cancel = threading.Event()
         self.next_position_ms = None
         self.cancelled_requests = deque(maxlen=64)
+        self.queue = deque()  # Songs waiting to play on the piano, each with its own settings.
+        self.closed = False
+        self.halted = False  # Stop also holds the queue that a finishing song would otherwise start.
         self.state = dict(phase="idle", played=0, skipped=0, elapsed=0, duration=0, lastFault=None)
 
     def ports(self):
@@ -98,9 +103,20 @@ class Playback:
 
     def snapshot(self):
         with self.lock:
-            return self.state.copy()
+            return self.status()
 
-    def start(self, piece, path, version, port, settings):
+    def status(self):
+        # Called under the lock.
+        queue = [dict(id=item["id"], title=item["piece"].title, composer=item["piece"].composer,
+                      duration=item["piece"].duration, version=item["version"]) for item in self.queue]
+        return dict(self.state, queue=queue)
+
+    def busy(self):
+        # Called under the lock.
+        return bool(self.thread and self.thread.is_alive())
+
+    def prepare(self, piece, path, version, port, settings):
+        """Check the settings of one performance before it plays or joins the queue."""
         speed, pedal, gap = playback_options(settings)
         strength = play_midi.validate_strength(settings.get("strength", play_midi.ORIGINAL_STRENGTH))
         min_strike_ms = settings.get("minStrike")
@@ -110,25 +126,74 @@ class Playback:
         slow_for_repeats = settings.get("slowForRepeats", False)
         if type(slow_for_repeats) is not bool:
             raise ValueError("Slow the whole song to fit repeats must be true or false.")
-        request_id = settings.get("requestId")
         if port not in [p["id"] for p in self.ports()]:
             raise ValueError("Select an available Arduino port.")
+        return dict(id=uuid4().hex, piece=piece, version=version, port=port, strength=strength,
+                    args=(path, port, speed, pedal, gap, min_strike_ms, slow_for_repeats, strength))
+
+    def launch(self, item):
+        # Called under the lock while the piano is idle.
+        piece = item["piece"]
+        self.halted = False
+        self.cancel = threading.Event()
+        self.next_position_ms = None
+        self.state = dict(phase="preparing", piece=piece.id, title=piece.title,
+                          playbackId=uuid4().hex,
+                          version=item["version"], port=item["port"], strength=item["strength"],
+                          elapsed=0, duration=0, played=0, skipped=0, lastFault=self.state["lastFault"])
+        self.thread = threading.Thread(target=self.run, args=item["args"], daemon=True)
+        self.thread.start()
+
+    def start(self, piece, path, version, port, settings):
+        item = self.prepare(piece, path, version, port, settings)
+        request_id = settings.get("requestId")
         with self.lock:
             if request_id and request_id in self.cancelled_requests:
-                return self.state.copy()
-            if self.thread and self.thread.is_alive():
+                return self.status()
+            if self.busy():
+                raise ValueError("The piano is busy. Stop the current playback first, or add the song to the queue.")
+            self.launch(item)
+            return self.status()
+
+    def enqueue(self, piece, path, version, port, settings):
+        """Add a song to the piano queue. An idle piano with an empty queue starts it at once."""
+        item = self.prepare(piece, path, version, port, settings)
+        with self.lock:
+            if self.closed:
+                raise ValueError("The studio is shutting down.")
+            if len(self.queue) >= MAX_QUEUE:
+                raise ValueError(f"The queue holds up to {MAX_QUEUE} songs.")
+            if self.busy() or self.queue:
+                self.queue.append(item)
+            else:
+                self.launch(item)
+            return self.status()
+
+    def dequeue(self, item_id):
+        with self.lock:
+            self.queue = deque(item for item in self.queue if item["id"] != item_id)
+            return self.status()
+
+    def clear_queue(self):
+        with self.lock:
+            self.queue.clear()
+            return self.status()
+
+    def play_next(self):
+        """Resume the queue after Stop, an error or a skipped song."""
+        with self.lock:
+            if self.busy():
                 raise ValueError("The piano is busy. Stop the current playback first.")
-            self.cancel = threading.Event()
-            self.next_position_ms = None
-            self.state = dict(phase="preparing", piece=piece.id, title=piece.title,
-                              playbackId=uuid4().hex,
-                              version=version, port=port, strength=strength, elapsed=0, duration=0, played=0, skipped=0,
-                              lastFault=self.state["lastFault"])
-            self.thread = threading.Thread(target=self.run,
-                                          args=(path, port, speed, pedal, gap, min_strike_ms, slow_for_repeats, strength),
-                                          daemon=True)
-            self.thread.start()
-            return self.state.copy()
+            if not self.queue:
+                raise ValueError("The queue is empty.")
+            self.launch(self.queue.popleft())
+            return self.status()
+
+    def advance(self):
+        # A song that finished normally hands the piano to the next one. Stop and errors pause the queue.
+        with self.lock:
+            if not (self.closed or self.halted) and self.state["phase"] == "done" and self.queue:
+                self.launch(self.queue.popleft())
 
     def run(self, path, port, speed, pedal, gap, min_strike_ms=None, slow_for_repeats=False,
             strength=play_midi.ORIGINAL_STRENGTH):
@@ -173,6 +238,7 @@ class Playback:
                 if fault:
                     fault.update(title=self.state.get("title"), elapsed=self.state["elapsed"])
                     self.state.update(fault=fault, lastFault=fault)
+        self.advance()
 
     def seek(self, playback_id, seconds):
         if type(seconds) not in (int, float) or not math.isfinite(seconds):
@@ -184,7 +250,7 @@ class Playback:
             self.next_position_ms = round(seconds * 1000)
             self.state.update(phase="seeking", elapsed=seconds, jumped=True)
             self.cancel.set()
-            return self.state.copy()
+            return self.status()
 
     def take_seek(self):
         with self.lock:
@@ -198,13 +264,17 @@ class Playback:
         with self.lock:
             if request_id:
                 self.cancelled_requests.append(request_id)
-            if self.state["phase"] in ("preparing", "playing", "seeking", "stopping"):
+            self.halted = True
+            if self.state["phase"] in BUSY:
                 self.next_position_ms = None
                 self.cancel.set()
                 self.state["phase"] = "stopping"
-            return self.state.copy()
+            return self.status()
 
     def close(self):
+        with self.lock:
+            self.closed = True
+            self.queue.clear()
         self.stop()
         if self.thread:
             self.thread.join()

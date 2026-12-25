@@ -6,7 +6,7 @@ cd "$(dirname "$0")" || exit 1
 RUNTIME="$PWD/.runtime"
 UV="$RUNTIME/uv/uv"
 export UV_PYTHON_INSTALL_DIR="$RUNTIME/python" UV_CACHE_DIR="$RUNTIME/cache"
-export UV_PROJECT_ENVIRONMENT="$RUNTIME/venv" UV_PYTHON_PREFERENCE=only-managed
+export UV_PROJECT_ENVIRONMENT="$RUNTIME/venv" UV_PYTHON_PREFERENCE=only-managed PYTHONUTF8=1
 
 fail() {
     echo

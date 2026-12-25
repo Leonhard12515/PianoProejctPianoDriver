@@ -11,6 +11,7 @@ set "UV_PYTHON_INSTALL_DIR=%RUNTIME%\python"
 set "UV_CACHE_DIR=%RUNTIME%\cache"
 set "UV_PROJECT_ENVIRONMENT=%RUNTIME%\venv"
 set "UV_PYTHON_PREFERENCE=only-managed"
+set "PYTHONUTF8=1"
 
 if exist "%UV%" goto start
 echo First start: downloading Python. This needs the internet and takes a minute or two.

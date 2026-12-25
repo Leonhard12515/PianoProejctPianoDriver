@@ -134,7 +134,7 @@ class Library:
         return dict(items=rows, total=count+len(local), matched=matched, offset=offset, limit=limit, archives=archives)
 
     def upload_piece(self, folder):
-        info = json.loads((folder / "info.json").read_text())
+        info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
         return Piece("upload-" + folder.name, info["title"], "Imported MIDI", "Uploads",
                      folder / "original.mid", info["duration"])
 
@@ -154,7 +154,7 @@ class Library:
                     temp = Path(staging) / "import"
                     temp.mkdir()
                     (temp / "original.mid").write_bytes(raw)
-                    (temp / "info.json").write_text(json.dumps(dict(title=title, duration=duration)))
+                    (temp / "info.json").write_text(json.dumps(dict(title=title, duration=duration)), encoding="utf-8")
                     temp.rename(folder)
             piece = self.upload_piece(folder)
             self.add(piece)
@@ -192,7 +192,7 @@ def interpolate(x, xs, ys):
 @lru_cache(maxsize=1)
 def bach_recording_beats():
     def annotations(name):
-        return [0.] + [float(line.split()[0]) for line in (BACH / name).read_text().splitlines() if line]
+        return [0.] + [float(line.split()[0]) for line in (BACH / name).read_text(encoding="utf-8").splitlines() if line]
     score = annotations("midi_score_annotations.txt")
     pianist = annotations("Shi05M_annotations.txt")
     return [interpolate(t, score, pianist) for t in beat_times(BACH / "midi_score.mid")]

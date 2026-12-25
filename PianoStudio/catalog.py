@@ -2,7 +2,9 @@
 
 import hashlib
 import json
+import os
 import sqlite3
+import time
 import unicodedata
 from contextlib import closing
 from pathlib import Path
@@ -30,11 +32,11 @@ def connection():
 
 
 def records():
-    for row in json.loads((REPERTOIRE / "catalog.json").read_text()):
+    for row in json.loads((REPERTOIRE / "catalog.json").read_text(encoding="utf-8")):
         yield "Mutopia", "collection-" + Path(row["file"]).stem, row, True
     for manifest in sorted(REPERTOIRE.glob("*/catalog.jsonl")):
         folder = manifest.parent.name
-        with manifest.open() as handle:
+        with manifest.open(encoding="utf-8") as handle:
             for line in handle:
                 row = json.loads(line)
                 yield NAMES.get(folder, folder), row["id"], row, False
@@ -45,7 +47,7 @@ def build():
     INDEX.parent.mkdir(parents=True, exist_ok=True)
     with FileLock(str(INDEX) + ".lock"):
         manifests = [Path(__file__), REPERTOIRE / "catalog.json", *sorted(REPERTOIRE.glob("*/catalog.jsonl"))]
-        stamp = json.dumps([(str(p.relative_to(HERE)), p.stat().st_size, p.stat().st_mtime_ns) for p in manifests])
+        stamp = json.dumps([(os.path.relpath(p, HERE), p.stat().st_size, p.stat().st_mtime_ns) for p in manifests])
         if INDEX.exists():
             with closing(connection()) as db:
                 if db.execute("SELECT value FROM metadata").fetchone()[0] == stamp:
@@ -91,7 +93,15 @@ def build():
                 """)
                 db.execute("INSERT INTO metadata VALUES (?)", (stamp,))
                 db.commit()
-            pending.replace(INDEX)
+            # Windows refuses to replace a file that a library request has open for a moment.
+            for attempt in range(100):
+                try:
+                    pending.replace(INDEX)
+                    break
+                except PermissionError:
+                    if attempt == 99:
+                        raise
+                    time.sleep(.1)
 
 
 if __name__ == "__main__":
