@@ -20,7 +20,7 @@ Together the nine collections download about 7.5 GB and use about 20 GB of disk 
 
 ## How downloads work
 
-Each collection has a song list with titles, durations, file paths and a SHA-256 checksum for every file. The song lists are published as assets of this repository's `song-catalogs-v1` release, and the studio checks each list against a checksum stored in `PianoStudio/collections.py`. The MIDI files come from the original publisher. The studio keeps a downloaded file only when its checksum is in the song list, so every installed song is byte-identical to the published library. If a publisher no longer offers a file, the studio reports how many songs it could not install.
+Each collection has a song list with titles, durations, file paths and a SHA-256 checksum for every file. The song lists are published as assets of this repository's `song-catalogs-v1` release, and the studio checks each list against a checksum stored in `PianoStudio/song_collections.py`. The MIDI files come from the original publisher. The studio keeps a downloaded file only when its checksum is in the song list, so every installed song is byte-identical to the published library. If a publisher no longer offers a file, the studio reports how many songs it could not install.
 
 Each installed collection keeps a `catalog.jsonl` song list in its folder. Credits and license terms vary by collection and sometimes by edition. Some source names are approximate or missing. The original MIDI bytes preserve the available recording and arrangement credits.
 
