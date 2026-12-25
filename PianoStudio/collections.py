@@ -88,7 +88,8 @@ COLLECTIONS = (
     Collection("lakh", 173771, 1_768_163_879, 6_260_727_808, "CC BY 4.0 collection, arrangements keep their own credits",
                "tar", "7bad65663d03d703d5cbc1b7d426556328f6e9cdbff303fdd0a561da59b6172f",
                "http://hog.ee.columbia.edu/craffel/lmd/lmd_full.tar.gz", "Columbia University"),
-    Collection("aria", 643030, 8_511_058_953, 10_945_982_464, "CC BY-NC-SA 4.0", "tar",
+    # The listed songs end at about 4.8 GB into the 8.5 GB archive. The studio stops there.
+    Collection("aria", 643030, 4_800_000_000, 10_945_982_464, "CC BY-NC-SA 4.0", "tar",
                "f0d5254787b542ae099dd9cc24276ad904cdd70545f2cb4e8cab8b0a2a0540a7",
                "https://huggingface.co/datasets/loubb/aria-midi/resolve/main/aria-midi-v1-ext.tar.gz",
                "Hugging Face", True),
@@ -327,7 +328,9 @@ class Collections:
 
     def progress(self, c):
         def report(done, size):
-            self.update(c.key, bytes=done, total=size or c.download)
+            # An archive is read only up to its last listed song, about c.download bytes.
+            total = min(size or c.download, c.download) if c.kind == "tar" else size or c.download
+            self.update(c.key, bytes=done, total=total)
         return report
 
     def fetch_editions(self, c, store, want, rows):

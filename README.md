@@ -27,7 +27,7 @@ Your added songs are saved in the `PianoStudio/.local` folder.
 
 Nine more collections, with about 1 million songs, can be downloaded from their publishers. Click **Download more songs** below the library, or scroll to **More songs**. Click **Download** beside a collection, or **Download all**. The songs appear in the library when the download finishes. If a download stops, or you close Piano Atelier during a download, click **Resume**. Songs already downloaded are kept. PDMX, Lakh MIDI and Aria-MIDI come as one large archive, so they download it again from the start and skip the songs already saved.
 
-The small collections take a minute or two. All nine together download about 11 GB and use about 20 GB of disk space. Aria-MIDI alone downloads up to 8.5 GB. ASAP, MAESTRO and Aria-MIDI may only be used for non-commercial purposes. See [the song library](PianoStudio/repertoire/README.md) for sizes, licenses and credits.
+The small collections take a minute or two. All nine together download about 7.5 GB and use about 20 GB of disk space. Aria-MIDI alone downloads about 4.8 GB. ASAP, MAESTRO and Aria-MIDI may only be used for non-commercial purposes. See [the song library](PianoStudio/repertoire/README.md) for sizes, licenses and credits.
 
 ## Play on the piano
 

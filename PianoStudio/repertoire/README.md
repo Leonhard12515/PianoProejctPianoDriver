@@ -14,9 +14,9 @@ Nine larger collections are downloaded from their publishers when you ask for th
 | ATEPP | 11,625 | 224 MB | CC BY 4.0 | Classical piano performances with pianist and repertoire credits. [Credits](atepp/README.md) |
 | PDMX | 183,074 | 214 MB | Public domain, CC0 | MuseScore editions from the publishers’ recommended subset. [Credits](pdmx/README.md) |
 | Lakh MIDI | 173,771 | 1.8 GB | CC BY 4.0 collection. Arrangements keep their own credits. | Multi-instrument arrangements with searchable source filenames. [Credits](lakh/README.md) |
-| Aria-MIDI | 643,030 | up to 8.5 GB | CC BY-NC-SA 4.0, **non-commercial** | Solo-piano performance transcriptions, including excerpts. [Credits](aria/README.md) |
+| Aria-MIDI | 643,030 | about 4.8 GB | CC BY-NC-SA 4.0, **non-commercial** | Solo-piano performance transcriptions, including excerpts. [Credits](aria/README.md) |
 
-Installed, the nine collections use about 20 GB of disk space. Aria-MIDI alone uses about 11 GB.
+Together the nine collections download about 7.5 GB and use about 20 GB of disk space. Aria-MIDI alone uses about 11 GB. Its archive is 8.5 GB, but the studio stops reading it after the last listed song, about 4.8 GB in.
 
 ## How downloads work
 
