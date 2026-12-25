@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from MidiDriver import play_midi
-from .collections import Collections
+from .song_collections import Collections
 from .library import HERE, Library, preview
 from .playback import MAX_SPEED, MIN_SPEED, Playback, playback_options
 from .renders import DEFAULTS, Renders, options
