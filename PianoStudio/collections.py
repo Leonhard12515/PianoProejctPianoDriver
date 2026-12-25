@@ -197,11 +197,18 @@ class Collections:
                 self.counts[key] = 0
         return self.counts[key]
 
+    def started(self, key):
+        # A kept partial archive or downloaded songs, also from before the studio was closed.
+        folder = self.repertoire / key
+        return ((self.cache / f"{key}.zip.part").exists()
+                or folder.is_dir() and any(path.is_dir() for path in folder.iterdir()))
+
     def snapshot(self):
         with self.lock:
             items = [dict(key=c.key, name=c.name, songs=c.songs, installed=self.installed(c.key),
-                          download=c.download, disk=c.disk, license=c.license, publisher=c.publisher,
-                          noncommercial=c.noncommercial, **self.status[c.key]) for c in self.collections.values()]
+                          started=self.started(c.key), download=c.download, disk=c.disk, license=c.license,
+                          publisher=c.publisher, noncommercial=c.noncommercial, **self.status[c.key])
+                     for c in self.collections.values()]
             return dict(collections=items, busy=bool(self.thread and self.thread.is_alive()))
 
     def install(self, key):

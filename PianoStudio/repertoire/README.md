@@ -2,7 +2,7 @@
 
 Piano Atelier includes 200 public-domain keyboard pieces from the Mutopia Project. They are in `midi/` and listed in `catalog.json`.
 
-Nine larger collections are downloaded from their publishers when you ask for them. In the studio, scroll to **More songs** and click **Download** beside a collection, or **Download all**. The songs appear in the library when the download finishes. If a download stops, click **Resume**. Songs that were already downloaded are kept.
+Nine larger collections are downloaded from their publishers when you ask for them. In the studio, scroll to **More songs** and click **Download** beside a collection, or **Download all**. The songs appear in the library when the download finishes. If a download stops, or you close Piano Atelier during a download, click **Resume**. Songs that were already downloaded are kept. A dropped connection is continued where it stopped. After **Stop** or a restart, PDMX, Lakh MIDI and Aria-MIDI download their archive again from the start and skip the songs already saved.
 
 | Collection | Songs | Download | License | What you can select |
 | --- | ---: | ---: | --- | --- |

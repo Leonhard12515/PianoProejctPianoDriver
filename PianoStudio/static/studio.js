@@ -590,7 +590,7 @@ function drawCollections({collections,busy}) {
       copy.append(bar);
     }
     const done=c.installed>=c.songs;
-    const action=strElement('button','secondary', done ? 'Installed' : c.installed ? 'Resume' : 'Download');
+    const action=strElement('button','secondary', done ? 'Installed' : c.installed || c.started ? 'Resume' : 'Download');
     action.dataset.collection=c.key;
     action.disabled=done || !!active;
     if (!done) action.setAttribute('aria-label',action.textContent+' '+c.name);
