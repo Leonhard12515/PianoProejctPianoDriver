@@ -70,15 +70,20 @@ bool writeRegistersOnce(uint8_t p, uint8_t reg, const uint8_t *data, uint8_t cou
   return finishWrite(p, PCA_ADDRESS);
 }
 
+constexpr uint8_t BUS_RETRIES = 3;
+
 // Return the successful attempt number, or zero if the write remains unconfirmed.
 uint8_t writeRegisters(uint8_t p, uint8_t reg, const uint8_t *data, uint8_t count) {
-  if (writeRegistersOnce(p, reg, data, count)) return 1;
-  const auto error = lastBusError[p];
-  const bool pcaAddressNack = ready[p] && error.address == PCA_ADDRESS && error.code == 2;
-  if (error.code != 4 && !pcaAddressNack) return 0;
-  // finishWrite invalidated the mux selection. Repeat the full absolute register
-  // assignment once, even if the PCA already applied part or all of the first write.
-  return writeRegistersOnce(p, reg, data, count) ? 2 : 0;
+  for (uint8_t attempt = 1;; ++attempt) {
+    if (writeRegistersOnce(p, reg, data, count)) return attempt;
+    const auto error = lastBusError[p];
+    const bool pcaAddressNack = ready[p] && error.address == PCA_ADDRESS && error.code == 2;
+    // A few disturbed bytes should not stop a song. A data NACK (3), an unspecified
+    // bus error (4) and an address NACK from a configured board get retries.
+    if (attempt > BUS_RETRIES || (error.code != 3 && error.code != 4 && !pcaAddressNack)) return 0;
+    // finishWrite invalidated the mux selection. Repeat the full absolute register
+    // assignment, even if the PCA already applied part or all of an earlier write.
+  }
 }
 
 uint8_t writeRegister(uint8_t p, uint8_t reg, uint8_t value) {
